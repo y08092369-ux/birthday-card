@@ -4,36 +4,96 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Happy Birthday</title>
+<script>
+try{if(new URLSearchParams(location.search).get("view")==="1")document.documentElement.classList.add("view-mode");}catch(e){}
+</script>
 <style>
-  *{box-sizing:border-box}
-  html,body{height:100%}
-  body{margin:0;overflow:hidden;background:#030c18;display:flex;align-items:center;justify-content:center;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none}
-  .stage{position:relative;flex:none;width:min(100vw,calc(100dvh * 720 / 1280));aspect-ratio:720/1280;cursor:pointer}
-  video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;background:#030c18}
-  #tapStart{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(3,12,24,.25);color:#ffe9b0;font-size:22px;letter-spacing:2px;text-shadow:0 2px 12px #000;cursor:pointer}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;overflow:hidden;background:#030c18;display:flex;align-items:center;justify-content:center;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;color:#fff}
+.stage{position:relative;flex:none;width:min(100vw,calc(100dvh * 9 / 16));aspect-ratio:9/16;cursor:pointer;container-type:inline-size}
+video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;background:#030c18}
+#name{position:absolute;left:0;right:0;bottom:6%;text-align:center;font-family:"Great Vibes","Snell Roundhand",cursive;font-size:11cqw;color:#ffe9b0;text-shadow:0 2px 14px rgba(0,0,0,.8),0 0 24px rgba(255,190,80,.55);pointer-events:none;opacity:0;transition:opacity 1.2s}
+#name.show{opacity:1}
+.hint{position:absolute;left:0;right:0;bottom:1.5%;text-align:center;font-size:3.2cqw;color:rgba(255,255,255,.75);text-shadow:0 1px 6px #000;pointer-events:none}
+.edit-btn{position:fixed;top:14px;right:14px;z-index:20;background:rgba(6,24,43,.72);color:#ffe9b0;border:1px solid rgba(255,217,138,.7);border-radius:999px;padding:8px 16px;font-size:15px;cursor:pointer}
+.panel{position:fixed;top:58px;right:14px;z-index:20;width:min(300px,86vw);background:rgba(6,24,43,.94);border:1px solid rgba(255,217,138,.55);border-radius:16px;padding:16px;display:none}
+.panel.open{display:block}
+.panel label{display:block;font-size:14px;color:#ffe9b0;margin:10px 0 6px}
+.panel input[type=text]{width:100%;padding:9px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-size:16px}
+.colors{display:flex;gap:8px;flex-wrap:wrap}
+.colors button{flex:1;padding:8px 4px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;cursor:pointer;font-size:13px}
+.colors button.active{border-color:#ffd98a;color:#ffe9b0;background:rgba(255,217,138,.16)}
+.share{width:100%;margin-top:14px;padding:11px;border:none;border-radius:10px;background:linear-gradient(135deg,#ffd98a,#ff9ecb);color:#3a2400;font-size:15px;font-weight:700;cursor:pointer}
+#shareOut{width:100%;margin-top:10px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-size:12px;display:none}
+#shareMsg{font-size:13px;color:#bfe8c8;margin-top:8px;min-height:18px}
+.view-mode .edit-btn,.view-mode .panel,.view-mode .hint{display:none!important}
 </style>
 </head>
 <body>
 <div class="stage" id="stage">
-  <video id="film" src="cake.mp4" poster="poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="生日贺卡动画"></video>
+<video id="film" src="cake.mp4" poster="poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="生日贺卡动画"></video>
+<div id="name"></div>
+<div class="hint">点画面播放声音 · 右上角编辑名字和蛋糕颜色</div>
 </div>
-<div id="tapStart">🎂 点一下开始</div>
+<button class="edit-btn" id="editBtn">✎ 编辑</button>
+<div class="panel" id="panel">
+<label>收卡人名字</label>
+<input type="text" id="nameInput" maxlength="24" placeholder="My Love">
+<label>蛋糕颜色</label>
+<div class="colors" id="colors">
+<button data-color="original" data-filter="">原色</button>
+<button data-color="gold" data-filter="hue-rotate(18deg) saturate(1.25)">金色</button>
+<button data-color="pink" data-filter="hue-rotate(-32deg) saturate(1.3)">粉色</button>
+<button data-color="purple" data-filter="hue-rotate(52deg) saturate(1.2)">梦幻紫</button>
+<button data-color="ice" data-filter="hue-rotate(105deg) saturate(1.1)">冰蓝</button>
+<button data-color="green" data-filter="hue-rotate(72deg) saturate(1.15)">薄荷绿</button>
+</div>
+<button class="share" id="shareBtn">生成专属分享链接（隐藏编辑入口）</button>
+<input type="text" id="shareOut" readonly>
+<div id="shareMsg"></div>
+</div>
 <script>
 (function(){
-  var v=document.getElementById('film'),o=document.getElementById('tapStart'),stage=document.getElementById('stage');
-  function hide(){if(o)o.style.display='none';}
-  function go(withSound){
-    if(withSound){v.muted=false;}
-    var p=v.play();if(p&&p.catch)p.catch(function(){});
-    hide();
-  }
-  // try autoplay muted first; overlay stays until actually playing with a tap for sound
-  var p=v.play();if(p&&p.catch)p.catch(function(){});
-  document.addEventListener('WeixinJSBridgeReady',function(){var q=v.play();if(q&&q.catch)q.catch(function(){});},false);
-  function tap(){v.currentTime=0;go(true);}
-  o.addEventListener('click',tap);
-  o.addEventListener('touchstart',function(e){e.preventDefault();tap();},{passive:false});
-  stage.addEventListener('click',function(){if(o.style.display==='none'){v.currentTime=0;go(true);}});
+var q=new URLSearchParams(location.search);
+var view=q.get("view")==="1";
+var v=document.getElementById("film"),nameEl=document.getElementById("name"),
+panel=document.getElementById("panel"),editBtn=document.getElementById("editBtn"),
+nameInput=document.getElementById("nameInput"),colors=document.getElementById("colors"),
+shareBtn=document.getElementById("shareBtn"),shareOut=document.getElementById("shareOut"),
+shareMsg=document.getElementById("shareMsg"),stage=document.getElementById("stage");
+var state={name:q.get("name")||(!view&&localStorage.getItem("bday-name"))||"My Love",
+color:q.get("color")||(!view&&localStorage.getItem("bday-color"))||"original"};
+function applyName(){nameEl.textContent="To "+state.name;nameInput.value=state.name;}
+function applyColor(){
+  var btns=colors.querySelectorAll("button");
+  btns.forEach(function(b){var on=b.dataset.color===state.color;b.classList.toggle("active",on);if(on)v.style.filter=b.dataset.filter;});
+}
+applyName();applyColor();
+setTimeout(function(){nameEl.classList.add("show");},9000);
+v.addEventListener("timeupdate",function(){if(v.currentTime>9)nameEl.classList.add("show");if(v.currentTime<2)nameEl.classList.remove("show");});
+function playMuted(){v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){});}
+playMuted();
+document.addEventListener("WeixinJSBridgeReady",playMuted,false);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)playMuted();});
+stage.addEventListener("click",function(){
+  if(v.muted){v.muted=false;v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}
+  else{v.currentTime=0;}
+});
+if(!view){
+  editBtn.addEventListener("click",function(e){e.stopPropagation();panel.classList.toggle("open");});
+  panel.addEventListener("click",function(e){e.stopPropagation();});
+  document.addEventListener("click",function(){panel.classList.remove("open");});
+  nameInput.addEventListener("input",function(){state.name=nameInput.value.trim()||"My Love";localStorage.setItem("bday-name",state.name);applyName();nameEl.classList.add("show");});
+  colors.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;state.color=b.dataset.color;localStorage.setItem("bday-color",state.color);applyColor();});
+  shareBtn.addEventListener("click",function(){
+    var u=new URL(location.href);u.search="";
+    u.searchParams.set("name",state.name);u.searchParams.set("color",state.color);u.searchParams.set("view","1");
+    shareOut.value=u.toString();shareOut.style.display="block";shareOut.select();
+    function done(){shareMsg.textContent="已复制，发给对方点开就能看，看不到编辑菜单";}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u.toString()).then(done,function(){try{document.execCommand("copy");done();}catch(e){shareMsg.textContent="已生成，请手动复制上面的链接";}});}
+    else{try{document.execCommand("copy");done();}catch(e){shareMsg.textContent="已生成，请手动复制上面的链接";}}
+  });
+}
 })();
 </script>
 </body>
