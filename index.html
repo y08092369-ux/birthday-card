@@ -69,8 +69,8 @@ function applyColor(){
   btns.forEach(function(b){var on=b.dataset.color===state.color;b.classList.toggle("active",on);if(on)v.style.filter=b.dataset.filter;});
 }
 applyName();applyColor();
-setTimeout(function(){nameEl.classList.add("show");},9000);
-v.addEventListener("timeupdate",function(){if(v.currentTime>9)nameEl.classList.add("show");if(v.currentTime<2)nameEl.classList.remove("show");});
+if(view)setTimeout(function(){nameEl.classList.add("show");},9000);
+v.addEventListener("timeupdate",function(){if(!view)return;if(v.currentTime>9)nameEl.classList.add("show");if(v.currentTime<2)nameEl.classList.remove("show");});
 function playMuted(){v.muted=true;var p=v.play();if(p&&p.catch)p.catch(function(){});}
 playMuted();
 document.addEventListener("WeixinJSBridgeReady",playMuted,false);
@@ -83,7 +83,7 @@ if(!view){
   editBtn.addEventListener("click",function(e){e.stopPropagation();panel.classList.toggle("open");});
   panel.addEventListener("click",function(e){e.stopPropagation();});
   document.addEventListener("click",function(){panel.classList.remove("open");});
-  nameInput.addEventListener("input",function(){state.name=nameInput.value.trim()||"My Love";localStorage.setItem("bday-name",state.name);applyName();nameEl.classList.add("show");});
+  nameInput.addEventListener("input",function(){state.name=nameInput.value.trim()||"My Love";localStorage.setItem("bday-name",state.name);applyName();});
   colors.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;state.color=b.dataset.color;localStorage.setItem("bday-color",state.color);applyColor();});
   shareBtn.addEventListener("click",function(){
     var u=new URL(location.href);u.search="";
